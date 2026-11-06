@@ -94,7 +94,9 @@ def build(d):
     segments = []
     path_line = ""
 
-    cwd = d.get("workspace", {}).get("current_dir") or d.get("cwd")
+    # Каталог запуска сессии, а не текущий: current_dir следует за cd в командах агента.
+    ws = d.get("workspace", {})
+    cwd = ws.get("project_dir") or ws.get("current_dir") or d.get("cwd")
     if cwd:
         home = os.path.expanduser("~")
         if cwd == home or cwd.startswith(home + os.sep):

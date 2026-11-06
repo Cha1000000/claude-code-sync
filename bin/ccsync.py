@@ -31,7 +31,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ccsync_lib import (conflicts, engine, held, hostfiles, identity, ignore, memoryscope,
-                        migrate_registry, redact, scopes, secrets, sessions, slim, tools)
+                        migrate_registry, redact, scopes, secrets, sessions, slim, synclock,
+                        tools)
 from ccsync_lib.gitutil import Git
 from ccsync_lib.i18n import tr
 from ccsync_lib.paths import PathMapper, slug_for
@@ -146,6 +147,11 @@ def cmd_init(context: Context, args) -> int:
 def cmd_push(context: Context, args) -> int:
 	if args.dry_run and not context.dry_run:
 		return _run_in_sandbox(context, args, cmd_push, outgoing=True)
+	with _sync_lock(context):
+		return _push_locked(context, args)
+
+
+def _push_locked(context: Context, args) -> int:
 	machine = context.require_machine()
 	what = args.what
 	if args.debounce and _debounced(context, args.debounce):
@@ -556,6 +562,11 @@ def _stamp_push(context: Context) -> None:
 def cmd_pull(context: Context, args) -> int:
 	if args.dry_run and not context.dry_run:
 		return _run_in_sandbox(context, args, cmd_pull, outgoing=False)
+	with _sync_lock(context):
+		return _pull_locked(context, args)
+
+
+def _pull_locked(context: Context, args) -> int:
 	machine = context.require_machine()
 	what = args.what
 	before = context.git.head()
@@ -573,6 +584,16 @@ def cmd_pull(context: Context, args) -> int:
 	if what in ("all", "session"):
 		_pull_sessions(context, args)
 	return 0
+
+
+def _sync_lock(context: Context) -> synclock.SyncLock:
+	"""Замок на всё время работы с хранилищем.
+
+	Хуки времени ждать не могут: им даём короткое ожидание, а не успевшему —
+	внятное «занято» и код 1, чтобы это было видно, а не потерялось молча.
+	Человек за терминалом ждёт столько, сколько нужно.
+	"""
+	return synclock.SyncLock(context.root, timeout=10.0 if context.quiet else 1800.0)
 
 
 def _report_damaged(error: "tools.DamagedFile") -> None:
@@ -2076,6 +2097,10 @@ def main(argv: list[str] | None = None) -> int:
 	context = Context(args)
 	try:
 		return args.func(context, args)
+	except synclock.SyncBusy as error:
+		print(tr("[ccsync] {error} — подожди, идёт другая синхронизация", error=error),
+			  file=sys.stderr)
+		return 1
 	except KeyboardInterrupt:
 		return 130
 	except SystemExit as error:

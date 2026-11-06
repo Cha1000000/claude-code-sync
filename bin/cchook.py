@@ -30,9 +30,14 @@ CCSYNC = BIN_DIR / "ccsync.py"
 SESSION_CONTEXT = BIN_DIR / "session-context.py"
 
 # Действие → (аргументы ccsync, таймаут в секундах, запускать ли в фоне)
+#
+# session-end тоже в фоне: Claude Code держит SessionEnd в общем бюджете
+# (жёсткий потолок 60 с, значение "timeout" из settings его не поднимает),
+# а push большой сессии дольше. В фоне push переживает выход и потолок.
+# От двух синхронизаций сразу защищает замок внутри ccsync (synclock).
 ACTIONS = {
 	"session-start": (["pull", "--quiet", "--no-autobind"], 25, False),
-	"session-end": (["push", "all", "--quiet"], 180, False),
+	"session-end": (["push", "all", "--quiet"], 180, True),
 	"stop": (["push", "session", "--debounce", "300", "--quiet"], 120, True),
 }
 
@@ -145,6 +150,22 @@ def sweep_forgotten(*, skip_current: bool) -> None:
 		pass
 
 
+def run_push_in_background(action: str, session_id: str = "") -> int:
+	"""Тело фонового push: дождаться свободного хранилища и отработать.
+
+	Замок берёт сам ccsync (synclock) — здесь только ожидание, чтобы не
+	потерять push, если соседний процесс ещё не закончил.
+	"""
+	if action not in ACTIONS:
+		return 0
+	args, timeout, _ = ACTIONS[action]
+	command = [python_executable(), str(CCSYNC), *args]
+	if session_id and args and args[0] == "push":
+		command += ["--session", session_id]
+	run_quiet(command, timeout)
+	return 0
+
+
 def main(argv: list[str]) -> int:
 	if os.name == "nt":
 		# Консоль Windows по умолчанию не в UTF-8, а в выводе кириллица.
@@ -155,7 +176,21 @@ def main(argv: list[str]) -> int:
 				pass
 
 	action = argv[1] if len(argv) > 1 else ""
+
+	# Внутренний режим фонового push. session_id передаём явно: без него
+	# ccsync возьмёт самый свежий транскрипт проекта и при двух открытых
+	# сессиях может отправить чужую.
+	if action == "--push-in-background":
+		return run_push_in_background(argv[2] if len(argv) > 2 else "",
+									   argv[3] if len(argv) > 3 else "")
+
 	raw_payload, payload = read_payload()
+
+	# Запуски из виджета DMS Agent (Джарвис) в хранилище не едут — ни в приватной
+	# папке агента, ни в проектах, куда его направили настройкой Working directory.
+	# Плагин ставит DMS_AGENT=1 всем своим вызовам claude.
+	if action in ACTIONS and os.environ.get("DMS_AGENT"):
+		return 0
 
 	# Универсальный режим: тихо запустить сторонний python-скрипт-хук.
 	# Нужен, чтобы чужие хуки не приходилось писать shell-однострочниками
@@ -186,12 +221,17 @@ def main(argv: list[str]) -> int:
 	if session_id and args and args[0] == "push":
 		command += ["--session", session_id]
 	if detached:
-		run_detached(command)
+		# Замок берёт и держит уже сам фоновый процесс: родитель к моменту
+		# освобождения может умереть, а замок с чужим PID станет мусором.
+		run_detached([python_executable(), str(Path(__file__).resolve()),
+					  "--push-in-background", action, session_id])
 	else:
 		run_quiet(command, timeout)
 
 	if action == "session-end":
 		# Сессия закрыта — можно убрать транскрипты, которые ждали её конца.
+		# Делаем синхронно (это быстро): push уже ушёл в фон, а сам хук
+		# возвращается сразу.
 		sweep_forgotten(skip_current=False)
 	if action == "session-start":
 		# Добиваем случай, когда сессию прибили жёстко и SessionEnd не отработал.

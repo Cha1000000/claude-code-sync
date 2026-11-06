@@ -1,7 +1,7 @@
 {
   "files": {
-    "bin/cchook.py": "ecdf640f2d4120ef9797094f419ec8a92f84bdce83ed38e626ccaf8eeaa791d2",
-    "bin/ccsync.py": "2214f4685715d3aa5b70c7bbdd3f0c0070b3c39551106d16df3327893ff6794e",
+    "bin/cchook.py": "afc43e867a773fa631c8e6e7645711a41585bddc95a48b781dfc10e1ac3cc672",
+    "bin/ccsync.py": "6959ccaffe78a42e06a6f1111d5b0f2653e57940f1e9e95664772e44cf09c634",
     "bin/ccsync_lib/__init__.py": "357c13fc0ea36b0d1aa95cb49445c04ee6f9a11ae30a6ed21a28c4d33d35cefb",
     "bin/ccsync_lib/conflicts.py": "6982002a67fc9b26f124b3b34b7c25aee3e3205bbd1ef328c983999f71418c58",
     "bin/ccsync_lib/engine.py": "8e88b2b2468f3e9a883ad91b7b6c472ef1afcd13e2ff88aa5be0fe1be7e9e795",
@@ -22,10 +22,11 @@
     "bin/ccsync_lib/secrets.py": "7e18d52c611954d6469dc7aeee2f148ef0a17e8356b4459b48a9b059a6673ff5",
     "bin/ccsync_lib/sessions.py": "d1d06f3269ce564511a711ab452ee45a8b537ca1f87c943a65529290d5984c53",
     "bin/ccsync_lib/slim.py": "de34505ad1a5f0f444b1dfb517a9704496558e7e369fa3814e097629a2bded16",
+    "bin/ccsync_lib/synclock.py": "faa3014f00f6f899d9aae8f8843fed8a1c0f7c2d11255388f5cc7a343ae85b1c",
     "bin/ccsync_lib/tools.py": "d955e4f738e33e59e741fac19f061134aafe444cba999bac8597eaf157b6d013",
     "bin/ccsync_lib/vault.py": "c6f473c242cb01cb4a7088a86ff2d25fa12c9b31b931978280cf66d461e098d5",
     "bin/session-context.py": "39d8a9bfab5817f0ad1135bfa035df41b5af2089b14a8832c63e01b27e70c6c1",
-    "extras/statusline.py": "558f79c060c6080f83f59e0c6006267c16b690a3c1a8bb2525af0b23eadc2027",
+    "extras/statusline.py": "11c5f4bc9c86a74284ba06d6e06b5c6336844a4c68e181cc18f0aaad7daf2d7e",
     "setup-hooks.py": "0e3ef14f8159039dad7e0db90bf6f0657dc615b7318a4a3e3ac981345ad75985",
     "tests/fresh-start.sh": "4264636327dfe1db0b9e975baa1a4e4c56286263dc2a4de51d95337b64400406",
     "tests/i18n-coverage.py": "3c8376e3759c6b8d87e0cb9b070da9eaaf79fa1f2ced170916632e01e40eb3d4",
