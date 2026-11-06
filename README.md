@@ -17,7 +17,7 @@ required.
 > hand — [three commands](#a-vault-older-than-the-first-release-one-time) — and after that
 > it updates with `/sync-update`.
 
-![One conversation continuing on another machine](docs/how-it-works.svg)
+![One session continuing on another machine: push from desktop, pull on laptop](docs/demo.gif)
 
 ---
 
@@ -153,7 +153,28 @@ Two things worth knowing before you trust it with real work. A transcript that
 has already been pushed is removed by `/sync-forget`, but that is an ordinary
 commit — **git history is not rewritten**, so clones made earlier still hold the
 old commits. And the `Stop` hook pushes every few minutes, so `/sync-ignore` has
-to be set early to be of any use.
+## Trust and how to delete what you pushed
+
+Your repository is private — only machines you add can reach it, and it talks to
+no service but your git remote. But git history is permanent: a pushed transcript
+stays in the repository forever, even after you delete it locally.
+
+**If something sensitive ended up in a session:**
+
+- `/sync-forget <session-id>` removes the session from all machines and adds a
+  commit that deletes it everywhere. That commit is ordinary too — clones made
+  before the deletion still have the session in their history.
+- Secrets and API keys that slip into a conversation are masked in the transcript
+  before it is pushed (see [Privacy](#privacy)). But masking is by pattern — if a
+  key looks like something else, or is broken on purpose, the mask may not catch
+  it. Always rotate a key you suspect leaked.
+- `/sync-ignore` marks this session as local-only, never pushed. But the hook
+  pushes every few minutes, so the session must be marked before the first push —
+  retroactively marking a session as ignored does not delete it from the vault.
+
+In short: **treat everything pushed as eventually public,** even though it lives in
+your private repository and travels encrypted to machines you control.
+
 
 ## Requirements
 
